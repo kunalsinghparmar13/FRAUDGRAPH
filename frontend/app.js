@@ -30,11 +30,95 @@ async function previewResponse(path, opts) {
 }
 let currentTrace;
 let traceRequest = 0;
+const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+let flowPaused = motionPreference.matches;
+let flowVisible = false;
+let flowFrame = 0;
+let flowTime = 0;
+let previousFrame = null;
+let paintFlow = null;
+
+const trailCanvas = $("#networkDrawing");
+const flowLayer = document.createElement("canvas");
+flowLayer.setAttribute("aria-hidden", "true");
+const trailBox = document.createElement("div");
+trailBox.style.position = "relative";
+trailCanvas.before(trailBox);
+trailBox.append(trailCanvas, flowLayer);
+flowLayer.style.cssText = "position:absolute;pointer-events:none;display:block";
+const flowButton = document.createElement("button");
+flowButton.type = "button";
+flowButton.style.cssText = "float:right;margin:6px 0 0 8px;border:1px solid #829bc8;background:transparent;color:white;padding:4px 8px;cursor:pointer;font:12px monospace";
+$("#mapKey").before(flowButton);
+function refreshFlow() {
+  cancelAnimationFrame(flowFrame);
+  previousFrame = null;
+  flowButton.textContent = flowPaused ? (lang === "hi" ? "▷ चलाएँ" : "▷ Play flow") : (lang === "hi" ? "Ⅱ रोकें" : "Ⅱ Pause flow");
+  if (paintFlow && flowVisible && !document.hidden && !flowPaused) flowFrame = requestAnimationFrame(advanceFlow);
+}
+function advanceFlow(now) {
+  if (previousFrame !== null) flowTime += Math.min(now - previousFrame, 100);
+  previousFrame = now;
+  paintFlow(flowTime);
+  flowFrame = requestAnimationFrame(advanceFlow);
+}
+flowButton.onclick = () => { flowPaused = !flowPaused; refreshFlow(); };
+motionPreference.addEventListener("change", e => { flowPaused = e.matches; refreshFlow(); });
+document.addEventListener("visibilitychange", refreshFlow);
+new IntersectionObserver(([entry]) => { flowVisible = entry.isIntersecting; refreshFlow(); }).observe(trailCanvas);
+
+function animateRoutes(positions, graph, width, height, scale) {
+  const next = new Map();
+  for (const edge of graph.edges) {
+    if (!next.has(edge.source)) next.set(edge.source, []);
+    next.get(edge.source).push(edge.target);
+  }
+  const routes = [];
+  for (const victim of graph.nodes.filter(n => n.role === "victim")) {
+    for (const mule of next.get(victim.id) || []) {
+      if (positions.get(mule)?.role !== "mule") continue;
+      for (const collector of next.get(mule) || []) {
+        if (positions.get(collector)?.role !== "collector") continue;
+        for (const exit of next.get(collector) || []) {
+          if (positions.get(exit)?.role === "exit") routes.push([victim.id,mule,collector,exit].map(id => positions.get(id)));
+        }
+      }
+    }
+  }
+  flowLayer.width = width * scale;
+  flowLayer.height = height * scale;
+  Object.assign(flowLayer.style, {top:trailCanvas.offsetTop+"px",left:trailCanvas.offsetLeft+"px",width:width+"px",height:height+"px"});
+  const ctx = flowLayer.getContext("2d");
+  ctx.scale(scale,scale);
+  paintFlow = routes.length ? elapsed => {
+    ctx.clearRect(0,0,width,height);
+    const progress = elapsed / 4400;
+    const route = routes[Math.floor(progress) % routes.length];
+    const step = Math.min(2.999, (progress % 1) * 3.25);
+    const index = Math.floor(step), t = step-index, q=1-t;
+    const a=route[index], b=route[index+1], mid=(a.x+b.x)/2;
+    const x=q*q*q*a.x+3*q*t*mid+t*t*t*b.x;
+    const y=q*q*(1+2*t)*a.y+t*t*(3-2*t)*b.y;
+    const color = index===0 ? "#d1edff" : "#ffc46b";
+    ctx.save();
+    ctx.strokeStyle=color;ctx.lineWidth=2.1;
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.bezierCurveTo(mid,a.y,mid,b.y,b.x,b.y);ctx.globalAlpha=.55;ctx.stroke();
+    ctx.globalAlpha=1;ctx.fillStyle="#fff9e9";ctx.shadowColor=color;ctx.shadowBlur=11;
+    ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();
+    ctx.shadowBlur=0;
+    if(t>.74){const arrival=(t-.74)/.26;ctx.globalAlpha=1-arrival;ctx.beginPath();ctx.arc(b.x,b.y,5+arrival*14,0,Math.PI*2);ctx.stroke();}
+    ctx.restore();
+  } : null;
+  flowButton.disabled = !paintFlow;
+  refreshFlow();
+}
+
 async function setTrace(id) {
   const request = ++traceRequest;
   const graph = await api('/graph?seed=' + SEED + '&ring=' + encodeURIComponent(id));
   if (request !== traceRequest) return;
   currentTrace = graph;
+  flowTime = 0;
   const ring = overview.rings.find(entry => entry.id === id);
   $("#mapKey").textContent = ring.scam_type;
   $("#traceSummary").textContent = ring.victim_count + (lang === 'hi' ? ' पीड़ित · ' : ' victims · ') + inr(ring.estimated_loss);
@@ -80,6 +164,7 @@ function drawOverviewNetwork() {
     ctx.beginPath();ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.fill();ctx.stroke();
     if(p.role==="collector"){ctx.strokeStyle="#ffad50";ctx.beginPath();ctx.arc(p.x,p.y,15,0,Math.PI*2);ctx.stroke();}
   }
+  animateRoutes(positions,currentTrace,w,h,scale);
 }
 
 async function api(path, opts = {}) {
