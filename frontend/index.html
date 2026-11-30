@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FRAUDGRAPH</title>
+<meta name="description" content="UPI fraud network intelligence: check a UPI ID before you pay, report fraud, and see the organised networks behind scattered complaints.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="6" cy="7" r="3"/><circle cx="20" cy="6" r="3"/><circle cx="13" cy="19" r="4"/><path d="M6 7L13 19M20 6L13 19M6 7L20 6"/></svg>
+    <span>FRAUDGRAPH</span>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-view="citizen" class="on" data-i18n="tabCitizen">Check &amp; Report</button>
+    <button role="tab" data-view="investigator" data-i18n="tabInv">Investigator</button>
+    <button role="tab" data-view="impact" data-i18n="tabImpact">How it works</button>
+  </nav>
+  <button id="lang" class="lang" title="हिंदी / English">हिं</button>
+</header>
+
+<main>
+<!-- ============ CITIZEN ============ -->
+<section id="view-citizen" class="view on">
+  <div class="hero">
+    <h1 data-i18n="heroTitle">Check a UPI ID before you pay</h1>
+    <p data-i18n="heroSub">FRAUDGRAPH links thousands of scattered complaints and payment patterns into fraud networks, so one victim's report protects the next person.</p>
+    <form id="checkForm" class="check">
+      <input id="upiInput" autocomplete="off" spellcheck="false" placeholder="name@bank" aria-label="UPI ID">
+      <button type="submit" data-i18n="checkBtn">Check</button>
+    </form>
+    <div class="samples"><span data-i18n="try">Try:</span> <button class="chip" id="sampleDanger"></button> <button class="chip" id="sampleSafe"></button></div>
+    <div id="verdict" class="verdict" hidden></div>
+  </div>
+
+  <div class="card report">
+    <h2 data-i18n="reportTitle">Lost money? Report the UPI ID</h2>
+    <p class="muted" data-i18n="reportSub">Your report is linked to any network it belongs to and shown to investigators. In a real emergency, also call 1930 or file at cybercrime.gov.in.</p>
+    <form id="reportForm" class="grid2">
+      <label><span data-i18n="fUpi">UPI ID you paid</span><input name="upi_id" required placeholder="name@bank"></label>
+      <label><span data-i18n="fAmt">Amount (₹)</span><input name="amount" type="number" min="1" required></label>
+      <label><span data-i18n="fCat">What happened</span>
+        <select name="category">
+          <option>KYC update scam</option><option>Fake job / task scam</option><option>Lottery / prize scam</option>
+          <option>Fake customer care</option><option>Investment / trading app</option><option>Sextortion / threat</option><option>Other</option>
+        </select></label>
+      <label><span data-i18n="fCity">Your city</span><input name="city" placeholder="Pune"></label>
+      <label class="wide"><span data-i18n="fDesc">Details (optional)</span><textarea name="description" rows="2"></textarea></label>
+      <button type="submit" class="primary wide" data-i18n="submit">Submit report</button>
+    </form>
+    <div id="reportResult" hidden></div>
+  </div>
+</section>
+
+<!-- ============ INVESTIGATOR ============ -->
+<section id="view-investigator" class="view">
+  <div class="kpis" id="kpis"></div>
+  <div class="inv">
+    <aside class="rings">
+      <div class="rings-head"><h2>Fraud networks</h2><button class="chip" id="showAll">Show all</button></div>
+      <ul id="ringList"></ul>
+    </aside>
+    <div class="graphwrap">
+      <div class="legend">
+        <span><i class="dot collector"></i>Collector</span><span><i class="dot mule"></i>Mule</span>
+        <span><i class="dot exit"></i>Cash-out</span><span><i class="dot victim"></i>Victim</span>
+      </div>
+      <div id="cy" role="img" aria-label="Fraud network graph"></div>
+    </div>
+    <aside class="detail" id="detail">
+      <p class="muted">Select a network or click any account in the graph.</p>
+    </aside>
+  </div>
+</section>
+
+<!-- ============ IMPACT ============ -->
+<section id="view-impact" class="view">
+  <div class="card">
+    <h2>One question changes the outcome</h2>
+    <p>Most fraud tools ask <em>"is this one transaction suspicious?"</em>. A ₹1,999 "KYC update" payment looks normal on its own. FRAUDGRAPH asks <strong>"are these separate complaints the same operation?"</strong> It joins accounts that share devices, forward money within minutes, and collect from many strangers, then traces the money to the collector.</p>
+  </div>
+  <div class="card">
+    <h2>Network detection vs a transaction rule</h2>
+    <p class="muted">Measured on the synthetic dataset, where the true fraud rings are known. The baseline flags anyone who received a payment of ₹10,000 or more.</p>
+    <div id="evalTable"></div>
+  </div>
+  <div class="card">
+    <h2>Signals behind every score</h2>
+    <ul class="signals">
+      <li><b>Pass-through:</b> forwards 80%+ of incoming money within 30 minutes</li>
+      <li><b>Shared device:</b> one phone fingerprint behind several UPI IDs</li>
+      <li><b>Fan-in:</b> new account receiving from many unrelated people</li>
+      <li><b>Layering:</b> collects from several pass-through accounts</li>
+      <li><b>Citizen reports:</b> complaints filed against the UPI ID</li>
+      <li><b>Exit:</b> cash-out to crypto/OTC, night-time large transfers</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Built on AWS</h2>
+    <div class="arch">
+      <div>CloudFront<small>web app + API edge</small></div><b>→</b>
+      <div>API Gateway<small>HTTP API, throttled</small></div><b>→</b>
+      <div>Lambda<small>graph engine (Python)</small></div><b>→</b>
+      <div>S3 + DynamoDB<small>transactions · citizen reports</small></div>
+    </div>
+    <p class="muted">Optional: Amazon Bedrock writes investigator case briefs from the computed evidence. All data shown is synthetic; FRAUDGRAPH does not access real bank or NPCI records.</p>
+  </div>
+</section>
+</main>
+
+<div id="toast" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
