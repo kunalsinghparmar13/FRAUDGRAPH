@@ -30,8 +30,6 @@ async function previewResponse(path, opts) {
 }
 let currentTrace;
 let traceRequest = 0;
-const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
-let flowPaused = motionPreference.matches;
 let flowVisible = false;
 let flowFrame = 0;
 let flowTime = 0;
@@ -46,15 +44,10 @@ trailBox.style.position = "relative";
 trailCanvas.before(trailBox);
 trailBox.append(trailCanvas, flowLayer);
 flowLayer.style.cssText = "position:absolute;pointer-events:none;display:block";
-const flowButton = document.createElement("button");
-flowButton.type = "button";
-flowButton.style.cssText = "float:right;margin:6px 0 0 8px;border:1px solid #829bc8;background:transparent;color:white;padding:4px 8px;cursor:pointer;font:12px monospace";
-$("#mapKey").before(flowButton);
 function refreshFlow() {
   cancelAnimationFrame(flowFrame);
   previousFrame = null;
-  flowButton.textContent = flowPaused ? (lang === "hi" ? "▷ चलाएँ" : "▷ Play flow") : (lang === "hi" ? "Ⅱ रोकें" : "Ⅱ Pause flow");
-  if (paintFlow && flowVisible && !document.hidden && !flowPaused) flowFrame = requestAnimationFrame(advanceFlow);
+  if (paintFlow && flowVisible && !document.hidden) flowFrame = requestAnimationFrame(advanceFlow);
 }
 function advanceFlow(now) {
   if (previousFrame !== null) flowTime += Math.min(now - previousFrame, 100);
@@ -62,8 +55,6 @@ function advanceFlow(now) {
   paintFlow(flowTime);
   flowFrame = requestAnimationFrame(advanceFlow);
 }
-flowButton.onclick = () => { flowPaused = !flowPaused; refreshFlow(); };
-motionPreference.addEventListener("change", e => { flowPaused = e.matches; refreshFlow(); });
 document.addEventListener("visibilitychange", refreshFlow);
 new IntersectionObserver(([entry]) => { flowVisible = entry.isIntersecting; refreshFlow(); }).observe(trailCanvas);
 
@@ -109,7 +100,6 @@ function animateRoutes(positions, graph, width, height, scale) {
     if(t>.74){const arrival=(t-.74)/.26;ctx.globalAlpha=1-arrival;ctx.beginPath();ctx.arc(b.x,b.y,5+arrival*14,0,Math.PI*2);ctx.stroke();}
     ctx.restore();
   } : null;
-  flowButton.disabled = !paintFlow;
   refreshFlow();
 }
 
