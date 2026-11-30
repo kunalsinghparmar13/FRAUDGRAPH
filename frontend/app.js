@@ -128,7 +128,7 @@ function animateRoutes(positions, graph, width, height, scale) {
     ctx.save();
     batch.forEach((route,i) => {
       const delay=i*160;
-      comet(route[0],route[1],(ms-delay)/1250,"#a8eaff",3);
+      comet(route[0],route[1],(ms-delay)/1250,"#9dffdf",3);
       ripple(route[1],(ms-delay-1250)/600,"#bcefff",12);
       comet(route[1],route[2],(ms-delay-1250)/(1450-delay),"#ffbf64",3.6);
     });
@@ -172,9 +172,9 @@ function drawOverviewNetwork() {
     const spread = (h - 54) * [1,.72,.35,.2][i];
     const mid = h/2 + [8,3,-14,8][i];
     const column = w*x[i];
-    ctx.fillStyle = "#a7c4ff"; ctx.font = "11px monospace"; ctx.textAlign = "center";
+    ctx.fillStyle = "#ded1ed"; ctx.font = "11px monospace"; ctx.textAlign = "center";
     ctx.fillText(labels[i],column,14);
-    ctx.strokeStyle = "#3b5a97"; ctx.setLineDash([2,5]);
+    ctx.strokeStyle = "#604c70"; ctx.setLineDash([2,5]);
     ctx.beginPath();ctx.moveTo(column,24);ctx.lineTo(column,h-5);ctx.stroke();ctx.setLineDash([]);
     nodes.forEach((node,k) => positions.set(node.id,{x:column,y:mid+(nodes.length>1 ? k/(nodes.length-1)-.5 : 0)*spread,role}));
   });
@@ -183,13 +183,13 @@ function drawOverviewNetwork() {
     const a=positions.get(edge.source), b=positions.get(edge.target);
     if (!a || !b) continue;
     const mid=(a.x+b.x)/2;
-    ctx.strokeStyle = a.role==="victim" ? "#9dbdf2" : "#ffb45c";
+    ctx.strokeStyle = a.role==="victim" ? "#acdecd" : "#ff9d82";
     ctx.lineWidth = .7 + 3*Math.sqrt(edge.amount/maxAmount);
     ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.bezierCurveTo(mid,a.y,mid,b.y,b.x,b.y);ctx.stroke();
   }
   for (const p of positions.values()) {
     const radius = p.role==="victim" ? 2.7 : p.role==="collector" ? 9 : 5;
-    ctx.fillStyle=p.role==="victim"?"#d8e7ff":"#ffad50";ctx.strokeStyle="#162e69";ctx.lineWidth=1.4;
+    ctx.fillStyle=p.role==="victim"?"#d8e7ff":"#ffad50";ctx.strokeStyle="#2b2338";ctx.lineWidth=1.4;
     ctx.beginPath();ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.fill();ctx.stroke();
     if(p.role==="collector"){ctx.strokeStyle="#ffad50";ctx.beginPath();ctx.arc(p.x,p.y,15,0,Math.PI*2);ctx.stroke();}
   }
@@ -206,7 +206,7 @@ async function api(path, opts = {}) {
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(t._h); t._h = setTimeout(() => (t.hidden = true), 3000); }
 
 /* ---------------- i18n (Hindi for the citizen flow) ---------------- */
-const HI = {
+const HI = { studioTitle:"UPI नेटवर्क विश्लेषण",
   exploreMap:"जाँच करें ↗", fieldLabel:"UPI भुगतान पता", networkTitle:"नेटवर्क का अवलोकन", dataset:"सिम्युलेटेड डेटा", ringsLabel:"नेटवर्क", accountsLabel:"जुड़ी आईडी",
   tabCitizen: "जाँचें और रिपोर्ट करें", tabInv: "जाँच अधिकारी", tabImpact: "यह कैसे काम करता है",
   heroTitle: "पैसे भेजने से पहले UPI ID जाँचें",
@@ -409,3 +409,52 @@ new ResizeObserver(drawOverviewNetwork).observe($("#networkDrawing"));
 loadOverview().catch((e) => toast("API error: " + e.message));
 const start = location.hash.slice(1);
 if (["citizen", "investigator", "impact"].includes(start)) show(start);
+
+/* Original low-resolution coastal terminal illustration. */
+function paintCoast() {
+  const canvas = document.querySelector("#coastArt");
+  if (!canvas) return;
+  const g = canvas.getContext("2d");
+  if (!g) return;
+  function block(x,y,w,h,color) { g.fillStyle=color; g.fillRect(x,y,w,h); }
+  const sky=g.createLinearGradient(0,0,0,99);
+  for(const [stop,color] of [[0,"#312354"],[.32,"#975077"],[.68,"#fa8b74"],[1,"#ffcf86"]]) sky.addColorStop(stop,color);
+  block(0,0,560,128,sky);
+  let seed=19;
+  function noise(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
+  for(let i=0;i<75;i++) block(Math.floor(noise()*560),Math.floor(noise()*44),1,1,"#ffd9b8");
+  for(let y=-30;y<=30;y++) {
+    if(y>6 && (y+30)%7<2) continue;
+    const dx=Math.floor(Math.sqrt(900-y*y)); block(383-dx,53+y,2*dx,1,"#ffe5a2");
+  }
+  for(let i=0;i<19;i++){const x=Math.floor(noise()*560),y=36+Math.floor(noise()*31);block(x,y,7+noise()*25,2,"#eea19a");}
+  for(let x=0;x<560;x+=3){
+    const ridge=76+Math.floor(6*Math.sin(x*.034)+3*Math.sin(x*.092));
+    block(x,ridge,3,95-ridge,"#79537a");
+  }
+  for(let x=0;x<560;) {
+    const w=4+Math.floor(noise()*9),h=3+Math.floor(noise()*14);
+    block(x,92-h,w,h,"#483551");
+    if(h>9) {block(x+1,90-h,w-2,2,"#483551");block(x+2,94-h,1,1,"#ffc898");}
+    x+=w+2;
+  }
+  block(0,92,560,36,"#554266");block(0,93,560,2,"#d68a94");
+  for(let i=0;i<250;i++){
+    const x=Math.floor(noise()*560),y=96+Math.floor(noise()*31);
+    block(x,y,2+Math.floor(noise()*14),1,Math.abs(x-383)<39 && noise()>.28?"#ffc491":"#926584");
+  }
+  function palm(x,y,size,lean) {
+    const ink="#28263e";
+    for(let i=0;i<size;i++) block(x+Math.round(lean*(i/size)**2),y-i,Math.max(2,Math.round(4-i/size*2)),2,ink);
+    const topX=x+lean,topY=y-size;
+    for(const [span,rise,drop] of [[-30,15,12],[-24,21,6],[-13,19,2],[12,21,5],[27,17,12],[32,11,17],[-19,8,19]]) {
+      for(let i=0;i<20;i++) {
+        const t=i/19;
+        block(Math.round(topX+span*t*size/58),Math.round(topY+(drop*t*t-rise*Math.sin(Math.PI*t))*size/58),t>.8?2:3,2+Math.round(3*Math.sin(Math.PI*t)),ink);
+      }
+    }
+  }
+  for(let x=0;x<560;x+=3){const y=Math.floor(126-10*Math.exp(-((x-505)**2)/1050)-6*Math.exp(-((x-33)**2)/1300));block(x,y,3,128-y,"#28263e");}
+  palm(505,121,56,-8);palm(529,122,37,5);palm(37,125,32,4);
+}
+paintCoast();
