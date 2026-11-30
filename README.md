@@ -29,18 +29,19 @@ The data is synthetic with planted rings, so these numbers show the approach wor
 ## AWS architecture
 
 ```
-Browser ──► CloudFront ──┬─► S3 (static web app, private via OAC)
-                         └─► /api/* ──► API Gateway HTTP API (throttled) ──► Lambda (Python 3.12, arm64)
-                                                                              ├─► S3: transaction datasets
-                                                                              ├─► DynamoDB: citizen reports
-                                                                              └─► Bedrock (optional): case briefs
+Browser ──HTTPS──► API Gateway HTTP API (throttled) ──► Lambda (Python 3.12, arm64)
+                                                         ├─ serves the web app (/)
+                                                         ├─ graph engine API (/api/*)
+                                                         ├─► S3: transaction datasets
+                                                         ├─► DynamoDB: citizen reports
+                                                         └─► Bedrock (optional): case briefs
 ```
 
 - **Lambda**: graph engine + API, pure Python standard library (no layers, fast cold start)
 - **S3**: raw synthetic transaction batches (`datasets/seed-N.json`), encrypted, private
 - **DynamoDB** (on-demand): citizen fraud reports, fed back into the graph on every analysis
-- **API Gateway HTTP API**: routes `/api/*`, rate limit 20 rps / burst 50
-- **CloudFront + S3 (OAC)**: HTTPS front door, same-origin API (no CORS issues)
+- **API Gateway HTTP API**: HTTPS endpoint for the app and `/api/*`, rate limit 20 rps / burst 50
+- The web app is bundled into the Lambda, so app and API share one origin (no CORS issues). CloudFront can be added in front once the AWS account is verified for it.
 - **Bedrock** (optional parameter): writes investigator briefs only from computed evidence; falls back to rule-based if unavailable
 - Everything is defined in [`template.yaml`](template.yaml) (AWS SAM). Region: ap-south-1 (Mumbai).
 
@@ -53,7 +54,9 @@ python3 backend/local_server.py   # http://localhost:8787
 ```bash
 ./deploy.sh                       # optional: ./deploy.sh <bedrock-model-id>
 ```
-Remove with `sam delete --stack-name fraudgraph --region ap-south-1` (empty the two S3 buckets first).
+Live: https://nxl8m65icj.execute-api.ap-south-1.amazonaws.com/
+
+Remove with `sam delete --stack-name fraudgraph --region ap-south-1` (empty the data S3 bucket first).
 
 ## API
 `GET /api/overview` · `GET /api/graph?ring=FG-001` · `GET /api/account?id=<vpa>` · `POST /api/check` · `GET|POST /api/reports` · `POST /api/brief`. Add `?seed=N` to any route (or the web app URL) for a different synthetic dataset.

@@ -1,6 +1,6 @@
 # Techfest Campus to Cloud: FRAUDGRAPH submission pack
 
-Fill in: **Prototype URL:** `<CloudFront URL from deploy.sh>` · **Repo:** `<GitHub URL>` · **Demo video:** `<link>`
+Fill in: **Prototype URL:** https://nxl8m65icj.execute-api.ap-south-1.amazonaws.com/ · **Repo:** https://github.com/kunalsinghparmar13/FRAUDGRAPH · **Demo video:** `<link>`
 
 ---
 
@@ -22,15 +22,14 @@ Fill in: **Prototype URL:** `<CloudFront URL from deploy.sh>` · **Repo:** `<Git
 
 | Service | Role |
 |---|---|
-| AWS Lambda (Python 3.12, arm64) | Graph engine and REST API: scoring, ring detection, citizen check, reports, briefs |
-| Amazon API Gateway (HTTP API) | `/api/*` routes with throttling (20 rps, burst 50) |
-| Amazon S3 | Encrypted private store for transaction datasets; second bucket hosts the web app |
+| AWS Lambda (Python 3.12, arm64) | Serves the web app; graph engine and REST API: scoring, ring detection, citizen check, reports, briefs |
+| Amazon API Gateway (HTTP API) | Public HTTPS endpoint for app and `/api/*`, throttled (20 rps, burst 50) |
+| Amazon S3 | Encrypted private store for transaction datasets |
 | Amazon DynamoDB (on-demand) | Citizen fraud reports, merged into the graph on every analysis |
-| Amazon CloudFront (OAC) | HTTPS delivery of the app and same-origin API proxy |
 | Amazon Bedrock (optional) | Investigator case brief written only from computed evidence, with rule-based fallback |
 | AWS SAM / CloudFormation | Whole stack as code in `template.yaml`, one-command deploy |
 
-Design choices: serverless and pay-per-request (near-zero idle cost, scales with complaint spikes); pure-Python engine with no dependencies for fast cold starts; S3 buckets private with public access blocked; least-privilege IAM via SAM policy templates; region ap-south-1 (Mumbai) for data residency.
+Design choices: serverless and pay-per-request (near-zero idle cost, scales with complaint spikes); pure-Python engine with no dependencies for fast cold starts; S3 bucket private with public access blocked; least-privilege IAM via SAM policy templates; region ap-south-1 (Mumbai) for data residency.
 
 ## 3. Three-minute demo script
 
@@ -44,7 +43,7 @@ Design choices: serverless and pay-per-request (near-zero idle cost, scales with
 
 **2:15–2:40 Why it's different.** "How it works" tab: network detection 100% precision vs 3% for a transaction-size rule on the same data. Be upfront that this is synthetic data.
 
-**2:40–3:00 AWS + close.** Show the architecture strip: CloudFront → API Gateway → Lambda → S3 + DynamoDB, all serverless, deployed in Mumbai. "FRAUDGRAPH turns lakhs of isolated complaints into a handful of networks you can actually stop."
+**2:40–3:00 AWS + close.** Show the architecture strip: API Gateway → Lambda → S3 + DynamoDB, all serverless, deployed in Mumbai. "FRAUDGRAPH turns lakhs of isolated complaints into a handful of networks you can actually stop."
 
 ## 4. Honest limitations (say these if asked)
 - Synthetic data only; no access to real bank/NPCI data. Real accuracy will be lower.

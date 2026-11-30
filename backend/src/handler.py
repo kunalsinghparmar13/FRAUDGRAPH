@@ -150,6 +150,25 @@ def _resp(code, body):
             "body": json.dumps(body, default=str)}
 
 
+STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+STATIC_TYPES = {"index.html": "text/html; charset=utf-8", "app.js": "application/javascript; charset=utf-8",
+                "styles.css": "text/css; charset=utf-8"}
+
+
+def _static(path):
+    """Serve the web app from the Lambda package (fixed allow-list, no path traversal)."""
+    name = path.strip("/") or "index.html"
+    if name not in STATIC_TYPES:
+        name = "index.html"
+    try:
+        with open(os.path.join(STATIC_DIR, name), encoding="utf-8") as f:
+            body = f.read()
+    except FileNotFoundError:
+        return _resp(404, {"error": "web app not bundled"})
+    return {"statusCode": 200, "headers": {"Content-Type": STATIC_TYPES[name], "Cache-Control": "public, max-age=60"},
+            "body": body}
+
+
 def _seed(q, b=None):
     try:
         return max(1, min(9999, int((b or {}).get("seed") or q.get("seed") or 42)))
@@ -167,6 +186,8 @@ def handler(event, context=None):
         return _resp(400, {"error": "invalid JSON"})
     if method == "OPTIONS":
         return _resp(204, {})
+    if not path.startswith("/api/"):
+        return _static(path)
 
     try:
         if path == "/api/health":

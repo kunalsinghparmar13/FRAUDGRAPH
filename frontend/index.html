@@ -103,9 +103,8 @@
   <div class="card">
     <h2>Built on AWS</h2>
     <div class="arch">
-      <div>CloudFront<small>web app + API edge</small></div><b>→</b>
-      <div>API Gateway<small>HTTP API, throttled</small></div><b>→</b>
-      <div>Lambda<small>graph engine (Python)</small></div><b>→</b>
+      <div>API Gateway<small>HTTPS, throttled</small></div><b>→</b>
+      <div>Lambda<small>web app + graph engine</small></div><b>→</b>
       <div>S3 + DynamoDB<small>transactions · citizen reports</small></div>
     </div>
     <p class="muted">Optional: Amazon Bedrock writes investigator case briefs from the computed evidence. All data shown is synthetic; FRAUDGRAPH does not access real bank or NPCI records.</p>
