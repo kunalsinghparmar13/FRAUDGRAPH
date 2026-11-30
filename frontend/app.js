@@ -81,23 +81,62 @@ function animateRoutes(positions, graph, width, height, scale) {
   Object.assign(flowLayer.style, {top:trailCanvas.offsetTop+"px",left:trailCanvas.offsetLeft+"px",width:width+"px",height:height+"px"});
   const ctx = flowLayer.getContext("2d");
   ctx.scale(scale,scale);
-  paintFlow = routes.length ? elapsed => {
-    ctx.clearRect(0,0,width,height);
-    const progress = elapsed / 4400;
-    const route = routes[Math.floor(progress) % routes.length];
-    const step = Math.min(2.999, (progress % 1) * 3.25);
-    const index = Math.floor(step), t = step-index, q=1-t;
-    const a=route[index], b=route[index+1], mid=(a.x+b.x)/2;
-    const x=q*q*q*a.x+3*q*t*mid+t*t*t*b.x;
-    const y=q*q*(1+2*t)*a.y+t*t*(3-2*t)*b.y;
-    const color = index===0 ? "#d1edff" : "#ffc46b";
-    ctx.save();
-    ctx.strokeStyle=color;ctx.lineWidth=2.1;
-    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.bezierCurveTo(mid,a.y,mid,b.y,b.x,b.y);ctx.globalAlpha=.55;ctx.stroke();
-    ctx.globalAlpha=1;ctx.fillStyle="#fff9e9";ctx.shadowColor=color;ctx.shadowBlur=11;
-    ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();
+  // Each group follows actual connections to the same collector and cash-out point.
+  const batches = routes.map((lead, i) => {
+    const batch = [lead];
+    for (let offset = 1; offset < routes.length && batch.length < 3; offset++) {
+      const route = routes[(i + offset) % routes.length];
+      if (route[2] === lead[2] && route[3] === lead[3] &&
+          batch.every(existing => existing[0] !== route[0] && existing[1] !== route[1])) batch.push(route);
+    }
+    return batch;
+  });
+  function point(a, b, t) {
+    const q = 1 - t, mid = (a.x + b.x) / 2;
+    return {x:q*q*q*a.x + 3*q*t*mid + t*t*t*b.x,
+            y:q*q*(1+2*t)*a.y + t*t*(3-2*t)*b.y};
+  }
+  function comet(a, b, t, color, radius) {
+    if (t < 0 || t > 1) return;
+    const head = point(a,b,t);
+    const start = Math.max(0,t-.32);
+    ctx.strokeStyle = color;
+    ctx.lineCap = "round";
+    let previous = point(a,b,start);
+    for (let i=1; i<=12; i++) {
+      const fraction = i/12;
+      const p = point(a,b,start+(t-start)*fraction);
+      ctx.globalAlpha = fraction*.85;
+      ctx.lineWidth = .6 + radius*fraction;
+      ctx.beginPath(); ctx.moveTo(previous.x,previous.y); ctx.lineTo(p.x,p.y); ctx.stroke();
+      previous = p;
+    }
+    ctx.globalAlpha=1; ctx.shadowColor=color; ctx.shadowBlur=12;
+    ctx.fillStyle="#fffdf0"; ctx.beginPath(); ctx.arc(head.x,head.y,radius,0,2*Math.PI); ctx.fill();
     ctx.shadowBlur=0;
-    if(t>.74){const arrival=(t-.74)/.26;ctx.globalAlpha=1-arrival;ctx.beginPath();ctx.arc(b.x,b.y,5+arrival*14,0,Math.PI*2);ctx.stroke();}
+  }
+  function ripple(node, t, color, size) {
+    if (t < 0 || t > 1) return;
+    ctx.globalAlpha=(1-t)*(1-t); ctx.strokeStyle=color; ctx.lineWidth=1.8;
+    ctx.beginPath(); ctx.arc(node.x,node.y,5+size*t,0,2*Math.PI); ctx.stroke(); ctx.globalAlpha=1;
+  }
+  paintFlow = batches.length ? elapsed => {
+    ctx.clearRect(0,0,width,height);
+    const cycle = elapsed / 5000;
+    const batch = batches[Math.floor(cycle) % batches.length];
+    const ms = (cycle % 1)*5000;
+    ctx.save();
+    batch.forEach((route,i) => {
+      const delay=i*160;
+      comet(route[0],route[1],(ms-delay)/1250,"#a8eaff",3);
+      ripple(route[1],(ms-delay-1250)/600,"#bcefff",12);
+      comet(route[1],route[2],(ms-delay-1250)/(1450-delay),"#ffbf64",3.6);
+    });
+    const collector=batch[0][2], exit=batch[0][3];
+    ripple(collector,(ms-2650)/900,"#ffd994",27);
+    ripple(collector,(ms-2820)/780,"#ffc05e",22);
+    comet(collector,exit,(ms-3030)/1320,"#ffb13e",5);
+    ripple(exit,(ms-4350)/650,"#ffe0a6",19);
     ctx.restore();
   } : null;
   refreshFlow();
