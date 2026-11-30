@@ -6,7 +6,7 @@
 <title>FRAUDGRAPH</title>
 <meta name="description" content="UPI fraud network intelligence: check a UPI ID before you pay, report fraud, and see the organised networks behind scattered complaints.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Text&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Archivo+Black&family=IBM+Plex+Mono:wght@400;500&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
 </head>
@@ -14,7 +14,7 @@
 <header class="top">
   <div class="brand">
     <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="6" cy="7" r="3"/><circle cx="20" cy="6" r="3"/><circle cx="13" cy="19" r="4"/><path d="M6 7L13 19M20 6L13 19M6 7L20 6"/></svg>
-    <span>FRAUDGRAPH</span>
+    <span>Fraudgraph</span>
   </div>
   <nav class="tabs" role="tablist">
     <button role="tab" data-view="citizen" class="on" data-i18n="tabCitizen">Check &amp; Report</button>
@@ -28,20 +28,20 @@
 <!-- ============ CITIZEN ============ -->
 <section id="view-citizen" class="view on">
   <div class="lead-grid"><div class="hero">
-    <h1 data-i18n="heroTitle">Check before you pay.</h1>
-    <p data-i18n="heroSub">Look up a payment address for linked complaints and unusual transfers in the synthetic dataset.</p>
+    <h1 data-i18n="heroTitle">Check a UPI ID</h1>
+    <p data-i18n="heroSub">Search the sample records for complaints and unusual transfers linked to a payment address.</p>
     <label class="field-label" for="upiInput" data-i18n="fieldLabel">UPI payment address</label><form id="checkForm" class="check">
       <input id="upiInput" autocomplete="off" spellcheck="false" placeholder="name@bank" aria-label="UPI ID">
-      <button type="submit" data-i18n="checkBtn">Check ID</button>
+      <button type="submit" data-i18n="checkBtn">Look up address</button>
     </form>
-    <div class="samples"><span data-i18n="try">Try:</span> <button class="chip" id="sampleDanger"></button> <button class="chip" id="sampleSafe"></button></div>
+    <div class="samples"><span data-i18n="try">Sample addresses</span> <button class="chip" id="sampleDanger"></button> <button class="chip" id="sampleSafe"></button></div>
     <div aria-live="polite" id="verdict" class="verdict" hidden></div>
   </div>
 
   <figure class="network-plate">
-    <figcaption><span data-i18n="networkTitle">Network overview</span><span class="dataset" data-i18n="dataset">Synthetic data</span></figcaption>
-    <canvas id="networkDrawing" aria-hidden="true"></canvas>
-    <div class="plate-metrics"><div><strong id="networkTotal">—</strong><span data-i18n="ringsLabel">Networks</span></div><div><strong id="accountTotal">—</strong><span data-i18n="accountsLabel">Linked IDs</span></div><button id="explore" aria-label="Explore investigator network map">↗</button></div>
+    <figcaption><div><span class="dataset" data-i18n="dataset">Synthetic data</span><h2 data-i18n="networkTitle">Money trail</h2></div><select id="mapRing" aria-label="Network to trace"></select></figcaption><div class="map-key" id="mapKey"> </div>
+    <canvas id="networkDrawing" role="img" aria-label="Payment flows from victims through mule accounts to collectors and cash-out points"></canvas>
+    <div class="plate-metrics"><span id="traceSummary" aria-live="polite"></span><button id="explore" data-i18n="exploreMap">Investigate ↗</button></div>
   </figure></div>
   <div class="card report">
     <div class="report-intro"><h2 data-i18n="reportTitle">Report a payment</h2>
