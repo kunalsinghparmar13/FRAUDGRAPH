@@ -159,40 +159,32 @@ main {max-width:1500px;padding:clamp(20px,3vw,48px) max(4vw,16px) 56px}
 @media(max-width:790px){.lead-grid,.report{grid-template-columns:1fr}.hero,.network-plate{grid-column:auto;grid-row:auto}.hero h1{max-width:none}.check{grid-template-columns:minmax(0,1fr) auto}.check button{gap:10px}.top{flex-wrap:wrap;gap:8px;padding-top:12px}.lang{margin-left:auto}.tabs{order:3;width:100%;margin:0}.tabs button{padding:9px 10px}.network-plate{order:2}#networkDrawing{height:220px}}
 @media(max-width:420px){.check{grid-template-columns:1fr}.tabs button{font-size:13px}.plate-metrics{font-size:11px}.hero{padding:20px}}
 
-/* Coastal arcade palette */
-:root {color-scheme:dark;--bg:#201c29;--surface:#302737;--ink:#fff0d9;--muted:#d2c0c9;--line:#685664;--accent:#a7eed5;--accent-ink:#19282a;--collector:#ff9786;--mule:#ffcb85;--exit:#cba6fc;--victim:#9ad6cb;--ok:#a7eed5;--ok-bg:#203e39;--warn:#ffd281;--warn-bg:#48372d;--danger:#ffab9c;--danger-bg:#512d39}
-body {background:#201c29}
-.top {background:#201c29;border-bottom:1px solid #574654}
-.brand {font-family:Silkscreen,monospace;font-size:24px;letter-spacing:-.09em}
-.brand svg {fill:#a7eed5;stroke:#a7eed5}
-.tabs button.on {border-color:#a7eed5;color:#a7eed5}
-main {padding-top:22px}
-.coast {position:relative;isolation:isolate;overflow:hidden;min-height:190px;height:clamp(190px,19vw,284px);margin-bottom:22px;border:2px solid #15121a;box-shadow:0 4px #100e15}
-.coast canvas {width:100%;height:100%;object-fit:cover;image-rendering:pixelated;position:absolute;inset:0;z-index:-2}
-.coast::before {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#2a183ed9,transparent 68%)}
-.coast-title {position:absolute;left:4%;top:50%;transform:translateY(-50%);animation:coast-in .65s ease-out}
-.coast h2 {font:700 clamp(34px,6.1vw,96px)/1 Silkscreen,monospace;letter-spacing:-.09em;color:#fff1c7;text-shadow:3px 3px #6d3454,6px 6px #332238;margin:0}
-.coast p {font:500 clamp(12px,1.2vw,18px) var(--mono);color:#fff7e3;margin:12px 0}
-.coast::after {content:"";position:absolute;bottom:0;left:0;width:100%;height:12%;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 5px,#ffd0a50c 5px 7px);animation:tide 3.4s ease-in-out infinite alternate}
-@keyframes tide {to{transform:translateY(3px);opacity:.25}}
-@keyframes coast-in {from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
-.network-plate {background:#30283c;border:2px solid #765e76;border-top:4px solid #b7a3cc}
-.network-plate h2,.hero h1,.report h2,#view-impact h2 {font-family:Silkscreen,monospace;letter-spacing:-.085em}
-.network-plate h2 {font-size:clamp(32px,4vw,64px);color:#fff0d9}
-.dataset {color:#adebd4}.map-key {color:#ded0e1}
-#mapRing {background:#221d2e;border-color:#877386;color:#fff0d9}
-.plate-metrics {border-color:#776472}
-.hero {color:#372334;background:#ffc7a0;border-color:#fd977d}
-.hero:after {filter:none;background:linear-gradient(135deg,#ffc7a0 25%,transparent 25%) -6px 0/12px 12px,linear-gradient(225deg,#ffc7a0 25%,transparent 25%) -6px 0/12px 12px}
-.hero h1 {font-size:clamp(30px,3.4vw,54px);max-width:11ch}
-.hero p,.samples .chip,.samples {color:#49303a}
-.check input {color-scheme:light;background:#fff3dc;color:#332334}
-.check button {background:#352838;color:#fff2d9}
-.verdict,.hero .verdict p {color:var(--ink)}.verdict .badge {color:#231d26}
-.report {border-top-color:#a7eed5}
-.grid2 input,.grid2 select,.grid2 textarea {background:#2a2331}
-.kpi b {color:#a7eed5}
-#view-impact .card {border-color:#a7eed5}
-:focus-visible {outline-color:#36ac98}
-@media(max-width:790px){.coast {height:155px;min-height:155px}.coast canvas{object-position:65% 55%}.hero h1{max-width:none}}
-@media(prefers-reduced-motion:reduce){.coast-title,.coast::after{animation:none}}
+
+/* Payment intelligence workspace */
+:root {--bg:#f4f6f4;--surface:#fff;--ink:#172e30;--muted:#546766;--line:#cdd8d5;--accent:#08715c;--accent-ink:#fff;--radius:8px}
+body {background:var(--bg)}
+.top {background:#102d30;color:white}
+.brand {font:700 25px/1 "DM Sans",sans-serif;letter-spacing:-.055em}
+.brand svg {fill:#76d1ac;stroke:#76d1ac}
+.tabs button {color:#c7d9d6}.tabs button.on {border-color:#76d1ac;color:white}
+main {padding-top:clamp(24px,4vw,54px)}
+.ledger-head {display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:22px;border-bottom:1px solid var(--line);padding-bottom:22px}
+.ledger-head h2 {font:500 clamp(36px,4.7vw,74px)/1.05 Georgia,serif;letter-spacing:-.055em;margin:0}
+.ledger-head dl {margin:0;display:flex;gap:24px}
+.ledger-head dl div {border-left:1px solid var(--line);padding-left:16px}
+.ledger-head dt,.dataset {font:500 11px/1.5 var(--mono);letter-spacing:.045em;text-transform:uppercase}
+.ledger-head dd {margin:4px 0 0;font:500 clamp(20px,2vw,32px)/1.2 var(--mono);color:#086452}
+.network-plate {border:1px solid #214947;border-radius:10px;background:#102f32;color:#fff}
+.network-plate h2,.hero h1,.report h2,#view-impact h2 {font:600 clamp(25px,3vw,44px)/1.1 "DM Sans",sans-serif;letter-spacing:-.045em}
+.dataset {color:#9bd6c5}.map-key {color:#d1dfdc}
+#mapRing {background:#1a4041;border:1px solid #5b807c;border-radius:5px;color:white}
+.plate-metrics {border-color:#49706c}#networkDrawing {margin-top:14px}
+.hero {background:white;color:var(--ink);border:1px solid var(--line);border-radius:10px;margin:0}
+.hero:after {display:none}.hero h1 {max-width:none}
+.hero p,.samples,.samples .chip {color:var(--muted)}
+.check input,.grid2 input,.grid2 textarea,.grid2 select {background:white;border:1px solid #afc2bd;border-radius:5px;color:var(--ink)}
+.check button,.primary {background:#086452;color:white;border-radius:5px}
+.samples {border-top:1px solid var(--line)}
+.report {border-top:1px solid #a9bfba}.report h2 {font-size:30px}
+.kpis,.rings,.graphwrap,.detail {background:white;border-radius:8px}
+@media(max-width:790px){.ledger-head{align-items:start;flex-direction:column;gap:18px}.ledger-head dl div:first-child{border:0;padding:0}.ledger-head dl{flex-wrap:wrap}.ledger-head{margin-bottom:16px}}
