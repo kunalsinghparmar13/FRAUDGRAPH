@@ -6,7 +6,7 @@
 <title>FRAUDGRAPH</title>
 <meta name="description" content="UPI fraud network intelligence: check a UPI ID before you pay, report fraud, and see the organised networks behind scattered complaints.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Text&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
 </head>
@@ -27,21 +27,26 @@
 <main>
 <!-- ============ CITIZEN ============ -->
 <section id="view-citizen" class="view on">
-  <div class="hero">
-    <h1 data-i18n="heroTitle">Check a UPI ID before you pay</h1>
-    <p data-i18n="heroSub">FRAUDGRAPH links thousands of scattered complaints and payment patterns into fraud networks, so one victim's report protects the next person.</p>
-    <form id="checkForm" class="check">
+  <div class="lead-grid"><div class="hero">
+    <h1 data-i18n="heroTitle">Check before you pay.</h1>
+    <p data-i18n="heroSub">Look up a payment address for linked complaints and unusual transfers in the synthetic dataset.</p>
+    <label class="field-label" for="upiInput" data-i18n="fieldLabel">UPI payment address</label><form id="checkForm" class="check">
       <input id="upiInput" autocomplete="off" spellcheck="false" placeholder="name@bank" aria-label="UPI ID">
-      <button type="submit" data-i18n="checkBtn">Check</button>
+      <button type="submit" data-i18n="checkBtn">Check ID</button>
     </form>
     <div class="samples"><span data-i18n="try">Try:</span> <button class="chip" id="sampleDanger"></button> <button class="chip" id="sampleSafe"></button></div>
-    <div id="verdict" class="verdict" hidden></div>
+    <div aria-live="polite" id="verdict" class="verdict" hidden></div>
   </div>
 
+  <figure class="network-plate">
+    <figcaption><span data-i18n="networkTitle">Network overview</span><span class="dataset" data-i18n="dataset">Synthetic data</span></figcaption>
+    <canvas id="networkDrawing" aria-hidden="true"></canvas>
+    <div class="plate-metrics"><div><strong id="networkTotal">—</strong><span data-i18n="ringsLabel">Networks</span></div><div><strong id="accountTotal">—</strong><span data-i18n="accountsLabel">Linked IDs</span></div><button id="explore" aria-label="Explore investigator network map">↗</button></div>
+  </figure></div>
   <div class="card report">
-    <h2 data-i18n="reportTitle">Lost money? Report the UPI ID</h2>
+    <div class="report-intro"><h2 data-i18n="reportTitle">Report a payment</h2>
     <p class="muted" data-i18n="reportSub">Your report is linked to any network it belongs to and shown to investigators. In a real emergency, also call 1930 or file at cybercrime.gov.in.</p>
-    <form id="reportForm" class="grid2">
+    </div><form id="reportForm" class="grid2">
       <label><span data-i18n="fUpi">UPI ID you paid</span><input name="upi_id" required placeholder="name@bank"></label>
       <label><span data-i18n="fAmt">Amount (₹)</span><input name="amount" type="number" min="1" required></label>
       <label><span data-i18n="fCat">What happened</span>
