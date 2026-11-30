@@ -28,43 +28,57 @@ async function previewResponse(path, opts) {
     default: throw new Error("Report submission requires the connected app.");
   }
 }
-function drawOverviewNetwork(graph) {
+let currentTrace;
+let traceRequest = 0;
+async function setTrace(id) {
+  const request = ++traceRequest;
+  const graph = await api('/graph?seed=' + SEED + '&ring=' + encodeURIComponent(id));
+  if (request !== traceRequest) return;
+  currentTrace = graph;
+  const ring = overview.rings.find(entry => entry.id === id);
+  $("#mapKey").textContent = ring.scam_type;
+  $("#traceSummary").textContent = ring.victim_count + (lang === 'hi' ? ' पीड़ित · ' : ' victims · ') + inr(ring.estimated_loss);
+  drawOverviewNetwork();
+}
+function drawOverviewNetwork() {
   const canvas = $("#networkDrawing");
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!currentTrace || !w || !h) return;
   const ctx = canvas.getContext("2d");
-  const width = canvas.clientWidth, height = canvas.clientHeight;
-  if (!width || !height || !ctx) return;
-  const scale = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = width * scale; canvas.height = height * scale; ctx.scale(scale,scale);
-  const palette = getComputedStyle(document.documentElement);
-  const roleColor = role => palette.getPropertyValue("--" + role).trim();
-  ctx.fillStyle = "#364569";
-  for (let x=8;x<width;x+=16) for (let y=8;y<height;y+=16) ctx.fillRect(x,y,1,1);
-  const positions = new Map(), groups = new Map();
-  for (const node of graph.nodes) {
-    const group = node.ring || "other";
-    if (!groups.has(group)) groups.set(group, []);
-    groups.get(group).push(node);
-  }
-  const centers = [[.27,.35],[.68,.30],[.32,.73],[.72,.70],[.51,.51]];
-  Array.from(groups.values()).forEach((nodes,index) => {
-    const [cx,cy] = centers[index % centers.length];
-    nodes.forEach((node,i) => {
-      const angle = i*2.39996, radius = node.role==="collector"?0:Math.sqrt((i+1)/nodes.length);
-      positions.set(node.id,[width*(cx+.20*radius*Math.cos(angle)),height*(cy+.23*radius*Math.sin(angle))]);
-    });
+  if (!ctx) return;
+  const scale = Math.min(devicePixelRatio || 1, 2);
+  canvas.width = w * scale;
+  canvas.height = h * scale;
+  ctx.scale(scale, scale);
+  const roles = ["victim", "mule", "collector", "exit"];
+  const labels = lang === "hi" ? ["पीड़ित","म्यूल","कलेक्टर","निकासी"] : ["Victims","Mules","Collector","Cash-out"];
+  const positions = new Map();
+  const x = [.09,.41,.69,.92];
+  roles.forEach((role, i) => {
+    const nodes = currentTrace.nodes.filter(node => node.role === role);
+    const spread = (h - 54) * [1,.72,.35,.2][i];
+    const mid = h/2 + [8,3,-14,8][i];
+    const column = w*x[i];
+    ctx.fillStyle = "#a7c4ff"; ctx.font = "11px monospace"; ctx.textAlign = "center";
+    ctx.fillText(labels[i],column,14);
+    ctx.strokeStyle = "#3b5a97"; ctx.setLineDash([2,5]);
+    ctx.beginPath();ctx.moveTo(column,24);ctx.lineTo(column,h-5);ctx.stroke();ctx.setLineDash([]);
+    nodes.forEach((node,k) => positions.set(node.id,{x:column,y:mid+(nodes.length>1 ? k/(nodes.length-1)-.5 : 0)*spread,role}));
   });
-  ctx.strokeStyle="#8797c4"; ctx.lineWidth=.75; ctx.globalAlpha=.64;
-  for (const edge of graph.edges) {
+  const maxAmount = Math.max(1,...currentTrace.edges.map(e=>e.amount));
+  for (const edge of currentTrace.edges) {
     const a=positions.get(edge.source), b=positions.get(edge.target);
     if (!a || !b) continue;
-    ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();
+    const mid=(a.x+b.x)/2;
+    ctx.strokeStyle = a.role==="victim" ? "#9dbdf2" : "#ffb45c";
+    ctx.lineWidth = .7 + 3*Math.sqrt(edge.amount/maxAmount);
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.bezierCurveTo(mid,a.y,mid,b.y,b.x,b.y);ctx.stroke();
   }
-  ctx.globalAlpha=1;
-  for (const node of graph.nodes) {
-    const [x,y]=positions.get(node.id), major=node.role==="collector";
-    ctx.fillStyle=roleColor(node.role) || roleColor("victim");
-    ctx.beginPath();ctx.arc(x,y,major?5:node.role==="victim"?1.7:3,0,2*Math.PI);ctx.fill();
-    if (major) {ctx.beginPath();ctx.arc(x,y,10,0,2*Math.PI);ctx.stroke();}
+  for (const p of positions.values()) {
+    const radius = p.role==="victim" ? 2.7 : p.role==="collector" ? 9 : 5;
+    ctx.fillStyle=p.role==="victim"?"#d8e7ff":"#ffad50";ctx.strokeStyle="#162e69";ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.fill();ctx.stroke();
+    if(p.role==="collector"){ctx.strokeStyle="#ffad50";ctx.beginPath();ctx.arc(p.x,p.y,15,0,Math.PI*2);ctx.stroke();}
   }
 }
 
@@ -79,7 +93,7 @@ function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = fal
 
 /* ---------------- i18n (Hindi for the citizen flow) ---------------- */
 const HI = {
-  fieldLabel:"UPI भुगतान पता", networkTitle:"नेटवर्क का अवलोकन", dataset:"सिम्युलेटेड डेटा", ringsLabel:"नेटवर्क", accountsLabel:"जुड़ी आईडी",
+  exploreMap:"जाँच करें ↗", fieldLabel:"UPI भुगतान पता", networkTitle:"नेटवर्क का अवलोकन", dataset:"सिम्युलेटेड डेटा", ringsLabel:"नेटवर्क", accountsLabel:"जुड़ी आईडी",
   tabCitizen: "जाँचें और रिपोर्ट करें", tabInv: "जाँच अधिकारी", tabImpact: "यह कैसे काम करता है",
   heroTitle: "पैसे भेजने से पहले UPI ID जाँचें",
   heroSub: "FRAUDGRAPH बिखरी हुई शिकायतों और भुगतान पैटर्न को जोड़कर धोखाधड़ी नेटवर्क पहचानता है, ताकि एक पीड़ित की रिपोर्ट अगले व्यक्ति को बचाए।",
@@ -98,6 +112,7 @@ $("#lang").onclick = () => {
   document.documentElement.lang = lang;
   $("#lang").textContent = lang === "en" ? "हिं" : "EN";
   document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = (lang === "hi" ? HI : EN)[el.dataset.i18n] || el.textContent));
+  if (currentTrace) setTrace($("#mapRing").value).catch(e => toast(e.message));
   if (lastCheck) renderVerdict(lastCheck);
 };
 
@@ -107,7 +122,7 @@ function show(view) {
   document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x.dataset.view === view));
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.id === "view-" + view));
   history.replaceState(null, "", "#" + view);
-  if (view === "investigator") initInvestigator();
+  if (view === "investigator") return initInvestigator();
 }
 
 /* ---------------- citizen ---------------- */
@@ -118,8 +133,10 @@ async function loadOverview() {
   for (const [id, v] of [["#sampleDanger", danger], ["#sampleSafe", safe]]) {
     const b = $(id); b.textContent = v; b.onclick = () => { $("#upiInput").value = v; doCheck(); };
   }
-  $("#networkTotal").textContent = overview.stats.rings;
-  $("#accountTotal").textContent = overview.stats.suspicious_accounts;
+  const selector = $("#mapRing");
+  selector.replaceChildren(...overview.rings.map(ring => new Option(ring.id,ring.id)));
+  selector.onchange = () => setTrace(selector.value).catch(e => toast(e.message));
+  if (selector.value) await setTrace(selector.value);
   renderEval();
 }
 $("#checkForm").onsubmit = (e) => { e.preventDefault(); doCheck(); };
@@ -263,17 +280,18 @@ function renderEval() {
 }
 
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => cy && (cy.resize(), cy.fit(undefined, 30)), 150); });
-$("#explore").onclick = () => show("investigator");
+$("#explore").onclick = async () => {
+  const ring = $("#mapRing").value;
+  try { await show("investigator"); if (ring) await selectRing(ring); }
+  catch (error) { toast(error.message); }
+};
 if (previewMode) {
   const submit = $("#reportForm button[type=submit]");
   submit.disabled = true;
   submit.removeAttribute("data-i18n");
   submit.textContent = "Reports require the connected app";
 }
-api(`/graph?seed=${SEED}`).then(graph => {
-  const observer = new ResizeObserver(() => drawOverviewNetwork(graph));
-  observer.observe($("#networkDrawing"));
-}).catch(() => {});
+new ResizeObserver(drawOverviewNetwork).observe($("#networkDrawing"));
 loadOverview().catch((e) => toast("API error: " + e.message));
 const start = location.hash.slice(1);
 if (["citizen", "investigator", "impact"].includes(start)) show(start);
