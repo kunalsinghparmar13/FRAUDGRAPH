@@ -4,7 +4,70 @@ const $ = (s) => document.querySelector(s);
 const inr = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+// The shareable static preview reads an explicitly selected synthetic snapshot.
+const previewMode = new URLSearchParams(location.search).get("preview") === "1";
+let snapshotPromise;
+async function previewResponse(path, opts) {
+  snapshotPromise ||= fetch("preview-data.json").then(response => {
+    if (!response.ok) throw new Error("Preview dataset unavailable");
+    return response.json();
+  });
+  const data = await snapshotPromise;
+  const route = new URL(path, location.origin);
+  const body = opts.body ? JSON.parse(opts.body) : {};
+  switch (route.pathname) {
+    case "/overview": return data.overview;
+    case "/graph": return data.graphs[route.searchParams.get("ring") || ""];
+    case "/brief": return data.briefs[body.ring];
+    case "/account": return data.accounts[route.searchParams.get("id")];
+    case "/check": {
+      const id = body.upi_id.trim().toLowerCase();
+      if (!id.includes("@")) throw new Error("Enter a UPI ID like name@bank");
+      return Object.hasOwn(data.checks,id) ? data.checks[id] : {upi_id:id,verdict:"UNKNOWN",message:"No record of this address in the synthetic dataset."};
+    }
+    default: throw new Error("Report submission requires the connected app.");
+  }
+}
+function drawOverviewNetwork(graph) {
+  const canvas = $("#networkDrawing");
+  const ctx = canvas.getContext("2d");
+  const width = canvas.clientWidth, height = canvas.clientHeight;
+  if (!width || !height || !ctx) return;
+  const scale = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = width * scale; canvas.height = height * scale; ctx.scale(scale,scale);
+  ctx.fillStyle = "#406053";
+  for (let x=8;x<width;x+=16) for (let y=8;y<height;y+=16) ctx.fillRect(x,y,1,1);
+  const positions = new Map(), groups = new Map();
+  for (const node of graph.nodes) {
+    const group = node.ring || "other";
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(node);
+  }
+  const centers = [[.27,.35],[.68,.30],[.32,.73],[.72,.70],[.51,.51]];
+  Array.from(groups.values()).forEach((nodes,index) => {
+    const [cx,cy] = centers[index % centers.length];
+    nodes.forEach((node,i) => {
+      const angle = i*2.39996, radius = node.role==="collector"?0:Math.sqrt((i+1)/nodes.length);
+      positions.set(node.id,[width*(cx+.20*radius*Math.cos(angle)),height*(cy+.23*radius*Math.sin(angle))]);
+    });
+  });
+  ctx.strokeStyle="#719482"; ctx.lineWidth=.75; ctx.globalAlpha=.64;
+  for (const edge of graph.edges) {
+    const a=positions.get(edge.source), b=positions.get(edge.target);
+    if (!a || !b) continue;
+    ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+  for (const node of graph.nodes) {
+    const [x,y]=positions.get(node.id), major=node.role==="collector";
+    ctx.fillStyle=major?"#f5cf86":node.role==="victim"?"#93afa0":"#c4e699";
+    ctx.beginPath();ctx.arc(x,y,major?5:node.role==="victim"?1.7:3,0,2*Math.PI);ctx.fill();
+    if (major) {ctx.beginPath();ctx.arc(x,y,10,0,2*Math.PI);ctx.stroke();}
+  }
+}
+
 async function api(path, opts = {}) {
+  if (previewMode) return previewResponse(path, opts);
   const r = await fetch(API + path, { headers: { "Content-Type": "application/json" }, ...opts });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || r.statusText);
@@ -14,6 +77,7 @@ function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = fal
 
 /* ---------------- i18n (Hindi for the citizen flow) ---------------- */
 const HI = {
+  fieldLabel:"UPI भुगतान पता", networkTitle:"नेटवर्क का अवलोकन", dataset:"सिम्युलेटेड डेटा", ringsLabel:"नेटवर्क", accountsLabel:"जुड़ी आईडी",
   tabCitizen: "जाँचें और रिपोर्ट करें", tabInv: "जाँच अधिकारी", tabImpact: "यह कैसे काम करता है",
   heroTitle: "पैसे भेजने से पहले UPI ID जाँचें",
   heroSub: "FRAUDGRAPH बिखरी हुई शिकायतों और भुगतान पैटर्न को जोड़कर धोखाधड़ी नेटवर्क पहचानता है, ताकि एक पीड़ित की रिपोर्ट अगले व्यक्ति को बचाए।",
@@ -52,6 +116,8 @@ async function loadOverview() {
   for (const [id, v] of [["#sampleDanger", danger], ["#sampleSafe", safe]]) {
     const b = $(id); b.textContent = v; b.onclick = () => { $("#upiInput").value = v; doCheck(); };
   }
+  $("#networkTotal").textContent = overview.stats.rings;
+  $("#accountTotal").textContent = overview.stats.suspicious_accounts;
   renderEval();
 }
 $("#checkForm").onsubmit = (e) => { e.preventDefault(); doCheck(); };
@@ -195,6 +261,17 @@ function renderEval() {
 }
 
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => cy && (cy.resize(), cy.fit(undefined, 30)), 150); });
+$("#explore").onclick = () => show("investigator");
+if (previewMode) {
+  const submit = $("#reportForm button[type=submit]");
+  submit.disabled = true;
+  submit.removeAttribute("data-i18n");
+  submit.textContent = "Reports require the connected app";
+}
+api(`/graph?seed=${SEED}`).then(graph => {
+  const observer = new ResizeObserver(() => drawOverviewNetwork(graph));
+  observer.observe($("#networkDrawing"));
+}).catch(() => {});
 loadOverview().catch((e) => toast("API error: " + e.message));
 const start = location.hash.slice(1);
 if (["citizen", "investigator", "impact"].includes(start)) show(start);
