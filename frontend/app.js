@@ -35,7 +35,9 @@ function drawOverviewNetwork(graph) {
   if (!width || !height || !ctx) return;
   const scale = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = width * scale; canvas.height = height * scale; ctx.scale(scale,scale);
-  ctx.fillStyle = "#406053";
+  const palette = getComputedStyle(document.documentElement);
+  const roleColor = role => palette.getPropertyValue("--" + role).trim();
+  ctx.fillStyle = "#364569";
   for (let x=8;x<width;x+=16) for (let y=8;y<height;y+=16) ctx.fillRect(x,y,1,1);
   const positions = new Map(), groups = new Map();
   for (const node of graph.nodes) {
@@ -51,7 +53,7 @@ function drawOverviewNetwork(graph) {
       positions.set(node.id,[width*(cx+.20*radius*Math.cos(angle)),height*(cy+.23*radius*Math.sin(angle))]);
     });
   });
-  ctx.strokeStyle="#719482"; ctx.lineWidth=.75; ctx.globalAlpha=.64;
+  ctx.strokeStyle="#8797c4"; ctx.lineWidth=.75; ctx.globalAlpha=.64;
   for (const edge of graph.edges) {
     const a=positions.get(edge.source), b=positions.get(edge.target);
     if (!a || !b) continue;
@@ -60,7 +62,7 @@ function drawOverviewNetwork(graph) {
   ctx.globalAlpha=1;
   for (const node of graph.nodes) {
     const [x,y]=positions.get(node.id), major=node.role==="collector";
-    ctx.fillStyle=major?"#f5cf86":node.role==="victim"?"#93afa0":"#c4e699";
+    ctx.fillStyle=roleColor(node.role) || roleColor("victim");
     ctx.beginPath();ctx.arc(x,y,major?5:node.role==="victim"?1.7:3,0,2*Math.PI);ctx.fill();
     if (major) {ctx.beginPath();ctx.arc(x,y,10,0,2*Math.PI);ctx.stroke();}
   }
