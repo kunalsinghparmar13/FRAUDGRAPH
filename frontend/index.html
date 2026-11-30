@@ -6,7 +6,7 @@
 <title>FRAUDGRAPH</title>
 <meta name="description" content="UPI fraud network intelligence: check a UPI ID before you pay, report fraud, and see the organised networks behind scattered complaints.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&family=Archivo+Black&family=IBM+Plex+Mono:wght@400;500&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
 </head>
@@ -27,7 +27,7 @@
 <main>
 <!-- ============ CITIZEN ============ -->
 <section id="view-citizen" class="view on">
-  <div class="coast"><canvas id="coastArt" width="560" height="128" aria-hidden="true"></canvas><div class="coast-title"><h2>Fraudgraph</h2><p data-i18n="studioTitle">UPI network intelligence</p></div></div><div class="lead-grid"><div class="hero">
+  <header class="ledger-head"><h2 data-i18n="studioTitle">Payment intelligence</h2><dl><div><dt data-i18n="lossLabel">Estimated network loss</dt><dd id="ledgerLoss">—</dd></div><div><dt data-i18n="networkLabel">Networks detected</dt><dd id="ledgerNetworks">—</dd></div></dl></header><div class="lead-grid"><div class="hero">
     <h1 data-i18n="heroTitle">Check a UPI ID</h1>
     <p data-i18n="heroSub">Search the sample records for complaints and unusual transfers linked to a payment address.</p>
     <label class="field-label" for="upiInput" data-i18n="fieldLabel">UPI payment address</label><form id="checkForm" class="check">
